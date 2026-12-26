@@ -124,11 +124,11 @@ done:;
         for (int y = 479; y >= 0; y--) for (int x = 0; x < 640; x++) { uint32_t c = PIXEL(x, y); uint8_t p[3] = { (uint8_t)(c >> 8), (uint8_t)(c >> 16), (uint8_t)(c >> 24) }; fwrite(p, 1, 3, f); }
         fclose(f); printf("%d commands, %.0f pixel times\n", commands, pixels); return 0;
     }
-    f = fopen(argv[3], "rb"); fseek(f, atol(argv[4]) * 544L * 400 * 4, SEEK_SET);
+    f = fopen(argv[3], "rb"); fseek(f, atol(argv[4]) * 592L * 432 * 4, SEEK_SET);
     int bad = 0;
-    for (int y = -40; y < 440; y++) for (int x = -48; x < 592; x++) {        /* the frame around it must be black */
-        uint32_t want = 0; if (x >= 0 && x < 544 && y >= 0 && y < 400 && fread(&want, 4, 1, f) != 1) return 1;
-        uint32_t c = PIXEL(x + 48, y + 40) >> 8, d = 0;
+    for (int y = -24; y < 456; y++) for (int x = -24; x < 616; x++) {        /* the frame around it must be black */
+        uint32_t want = 0; if (x >= 0 && x < 592 && y >= 0 && y < 432 && fread(&want, 4, 1, f) != 1) return 1;
+        uint32_t c = PIXEL(x + 24, y + 24) >> 8, d = 0;
         for (int k = 0; k < 24; k += 8) d |= (uint32_t)((want >> k & 255) >> 3 != (c >> k & 255) >> 3);
         if (d && !bad++) printf("first difference at %d,%d: %06x, not %06x\n", x, y, c, want);
     }

@@ -9,7 +9,7 @@ static int play(int level, int fixes, unsigned s)      /* 0 finished, 1 stuck, 2
 {
     static Game g; int quiet = 0;
     seed = s * 7919u + (unsigned)level;
-    game_init(&g, s & 1 ? 640 : 544, s & 1 ? 480 : 439, s); g.fixes = (int16_t)fixes;
+    game_init(&g, s & 1 ? 640 : 592, s & 1 ? 480 : 471, s); g.fixes = (int16_t)fixes;
     g.level = (int16_t)(level - 1); g.arrows = 3000; g.feathers = 3000; g.dove = 1;
     game_resume(&g); game_next_level(&g); g.event_count = 0;
     for (int t = 0; t < 12000; t++) {

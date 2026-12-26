@@ -2,7 +2,7 @@
  * code (run by tests/n64_check.py) as display lists. scene(n, k): plays scene n on to its picture k. */
 #include "../src/app/app.h"
 #include <string.h>
-enum { PICTURES = 8, WIDTH = 544, HEIGHT = 400 };             /* PICTURE_W and _H of src/n64/draw.h */
+enum { PICTURES = 8, WIDTH = 592, HEIGHT = 432 };             /* PICTURE_W and _H of src/n64/draw.h */
 App scene_app;
 static uint8_t saved[SAVE_BYTES];
 void platform_save(const uint8_t *d, int n) { memcpy(saved, d, (size_t)n); }
