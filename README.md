@@ -5,6 +5,9 @@ Windows** and the **Nintendo 64**: all 22 levels and the ending, rebuilt from th
 
 The rules are checked step by step against the original program's own machine code (see [Tests](#tests)).
 
+**Play it on Windows:** download [BowAndArrow-Windows.zip](https://github.com/NathanDuma/Bow-and-Arrow-Remake/raw/main/distribution/BowAndArrow-Windows.zip),
+extract it and open "Bow and Arrow".
+
 ## Building
 
 You need your own copy of the original (`B&ARROW.EXE` and `B&AMUSIC.DLL`, version 1.03 Unabridged). Its pictures,
@@ -18,7 +21,7 @@ texts and tunes are read from there. (The finished program in `distribution/` do
 
 Windows needs MSYS2's UCRT64 gcc and SDL2. The Nintendo 64 needs WSL Ubuntu with the Modern SDK (libultra, NuSystem).
 The tests need `pip install unicorn`. The finished programs contain the original's art,
-whose rights are not ours: keep this repository private.
+which belongs to John Di Troia.
 
 ## Playing
 
