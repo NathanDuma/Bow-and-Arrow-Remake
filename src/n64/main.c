@@ -132,7 +132,7 @@ static void draw_meter(void)
     memcpy(p, "  Processor ", 12); p = number(p + 12, meter.shown_cpu);
     memcpy(p, "  Graphics ", 11); p = number(p + 11, meter.shown_rdp);
     if (draw_overflow) { memcpy(p, "  LEFT OUT ", 11); p = number(p + 11, (u32)draw_overflow); }
-    gfx_text(0, 40, 441, t, (int)(p - t), WHITE);
+    gfx_text(0, 8, PICTURE_H - 20, t, (int)(p - t), WHITE, 1);
 }
 
 /* ---- a frame ---- */
@@ -156,7 +156,7 @@ static void frame(int pending)
             static u8 copy[SAVE_BYTES];
             const u8 *save = sram_open();
             if (save) memcpy(copy, save, SAVE_BYTES);
-            app_init(&app, 640, 480, save ? copy : NULL, osGetCount(), 0);
+            app_init(&app, PICTURE_W, PICTURE_H + FRAME_LINES, save ? copy : NULL, osGetCount(), 0);
         }
     } else {
         if ((pads[0].button & (L_TRIG | R_TRIG)) == (L_TRIG | R_TRIG) && pads[0].trigger & U_CBUTTONS) meter.on = !meter.on;

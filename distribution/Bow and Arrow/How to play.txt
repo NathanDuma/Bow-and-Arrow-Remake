@@ -1,0 +1,20 @@
+BOW AND ARROW
+In Search of the Greatest Archer
+
+Original game by John Di Troia, 1992-1995. Remake for 64-bit Windows.
+
+TO START
+Unzip the folder first, then open "Bow and Arrow". Nothing gets installed.
+Windows may show "Windows protected your PC", because the program is not signed.
+Choose "More info", then "Run anyway".
+
+CONTROLS
+Walk            Up and Down arrow keys
+Shoot           hold Space (or the left mouse button), then let go
+Pause / menu    Esc
+Full screen     F11
+A game controller works too: stick to walk, A to shoot, Start to pause.
+
+Shoot everything before it reaches you. There are 22 levels.
+You can save between levels: press Esc on the scroll and choose "Save game".
+For the original, harder controls, see Options in the menu.

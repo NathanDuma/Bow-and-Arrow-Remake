@@ -23,6 +23,9 @@ Cut content, cheats, bugs and curiosities go in [docs/tcrf.md](docs/tcrf.md). Th
 | D14 | N64 saves in SRAM | Quick to write; the owner's Pickle Wars remake already uses it on an EverDrive | EEPROM |
 | D15 | Sound is computed by the processor, one square wave, as the PC speaker | One voice needs no sound library | NuSystem's audio library |
 | D16 | The background green of the pictures is see-through | The original paints it over whatever is behind, which shows as green boxes when things overlap | As the original |
+| D17 | Easy controls are the default (replaces D11) | Owner's request after playing: the original is really hard | |
+| D18 | On the N64 the game runs in a 544x400 window inside the 640x480 picture | The owner's TV cut off the top and bottom. Nintendo's Safe Frame page (Developer News 1.3) gives 42 and 32 for a TV with 15% overscan; we keep 48 and 40. Checked against the original's code at this size | Shrinking the picture, which blurs it |
+| D19 | New status bar and menus; the Windows 3.1 look is an option | Owner's request | |
 
 The owner had not answered the plan's four questions when this was built; D8 and D10 to D12 are the plan's own
 recommendations, except that the fixes are on by default.
@@ -62,6 +65,8 @@ recommendations, except that the fixes are on by default.
 - **N64 logo repaired** (`tools/make_logo.py`): each face has its own corners and one plain colour.
 - **mkspriten64**, the owner's tool that made the old sprites, cleaned up and given palette modes. This remake
   doesn't use it, because it reads the pictures straight from the original.
+- **First run on a real Nintendo 64** by the owner, through an EverDrive and an HDMI converter: it starts and plays.
+  The edges were cut off, the controls were too hard and the bar looked like Windows 3.1; see D17 to D19.
 
 ### Mistakes and corrections
 - The scroll was first drawn with its dotted white and yellow paper, as in the file. The original floods it with solid

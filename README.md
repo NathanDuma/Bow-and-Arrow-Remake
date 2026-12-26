@@ -8,7 +8,7 @@ The rules are checked step by step against the original program's own machine co
 ## Building
 
 You need your own copy of the original (`B&ARROW.EXE` and `B&AMUSIC.DLL`, version 1.03 Unabridged). Its pictures,
-texts and tunes are read from there and are not in this repository.
+texts and tunes are read from there. (The finished program in `distribution/` does contain them.)
 
     python build.py             both versions, into dist/
     python build.py windows     only dist/Bow and Arrow.exe
@@ -17,7 +17,8 @@ texts and tunes are read from there and are not in this repository.
     python build.py --original FOLDER ...    if the original isn't in ../original/ARROW
 
 Windows needs MSYS2's UCRT64 gcc and SDL2. The Nintendo 64 needs WSL Ubuntu with the Modern SDK (libultra, NuSystem).
-The tests need `pip install unicorn`. `dist/` contains the original's art, so don't publish it.
+The tests need `pip install unicorn`. The finished programs contain the original's art,
+whose rights are not ours: keep this repository private.
 
 ## Playing
 
@@ -33,8 +34,11 @@ The tests need `pip install unicorn`. `dist/` contains the original's art, so do
 
 A game controller works on Windows too. `--small` and `--large` start with the original's 600x400 and 800x600 fields.
 
-Options: original or fast speed, smooth or stepped movement, original or easy controls (walk freely, the bow loads
-itself), sound, and whether the original's bugs that leave you stuck are repaired.
+The controls start on **easy**: Up and Down (or the stick) always walk, and the bow loads itself. The table shows the
+original's way, which is an option.
+
+Other options: original or fast speed, smooth or stepped movement, sound, the new or the Windows 3.1 look, and whether
+the original's bugs that leave you stuck are repaired.
 
 Saves use the original's file format: a `B&ARROW.INI` from the original works next to the Windows program.
 
@@ -47,6 +51,7 @@ Saves use the original's file format: a `B&ARROW.INI` from the original works ne
 | `src/win/`, `src/n64/` | the two machines |
 | `tools/` | reads the original's data; `tools/re/` are the analysis scripts |
 | `tests/` | see below |
+| `distribution/` | the finished Windows program with instructions, and as a zip |
 | `old-remake/` | the 2018 Nintendo 64 remake (12 levels, made from the demo by eye) |
 | [JOURNAL.md](JOURNAL.md), [PLAN.md](PLAN.md), [docs/tcrf.md](docs/tcrf.md) | what was decided and found; Cutting Room Floor notes |
 

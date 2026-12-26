@@ -35,6 +35,8 @@ with tempfile.TemporaryDirectory() as tmp:
     if sys.argv[4] == 'logo':
         for k in (10, 60, 110, 200):
             call('test_logo', k); print(k, draw('bmp', os.path.join(sys.argv[5], f'logo{k:03}.bmp'))[1])
+        for n, k in ((0, 0), (1, 2), (4, 1), (12, 2), (17, 3), (25, 2)):
+            call('test_scene', n, 0); [call('test_scene', n, j) for j in range(1, k + 1)]; draw('bmp', os.path.join(sys.argv[5], f'n64_{n:02}.bmp'))
         sys.exit()
     first, last = int(sys.argv[4]), int(sys.argv[5])
     subprocess.run([scenes, want, str(first), str(last)], check=True)

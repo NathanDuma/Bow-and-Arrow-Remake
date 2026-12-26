@@ -3,6 +3,7 @@
 Usage: python parity.py PROGRAM.EXE REPLAY [GAMES_PER_LEVEL] [FIRST_SEED] [LEVELS, e.g. 9,15]
 A third of the games are played at random, a third by a simple player that aims (so that
 levels get finished), a third with things moved to random places (for rare situations). REPLAY is the replay program (or "wsl|..." style command, parts split by |).
+FIELD=544x439 in the environment plays only in that window size (that one is the Nintendo 64's).
 Prints one line per level; exit code 1 if any step differs."""
 import os, random, re, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
@@ -19,7 +20,7 @@ def play(job):
     r = random.Random(level * 100000 + seed)
     o, script, x = Oracle(exe), [], []
     def do(line): script.append(line); x.extend(o.do(line))
-    w, h = r.choice([(640, 480), (640, 480), (800, 600), (600, 400), (1024, 768)])
+    w, h = tuple(map(int, os.environ['FIELD'].split('x'))) if 'FIELD' in os.environ else r.choice([(640, 480), (640, 480), (800, 600), (600, 400), (1024, 768), (544, 439)])
     step = r.choice([54925, 54925, 25000])
     per = 54925 / step
     aims = seed % 3 == 1

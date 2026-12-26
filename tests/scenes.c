@@ -2,7 +2,7 @@
  * code (run by tests/n64_check.py) as display lists. scene(n, k): plays scene n on to its picture k. */
 #include "../src/app/app.h"
 #include <string.h>
-enum { SCENES = 26, PICTURES = 8 };
+enum { PICTURES = 8, WIDTH = 544, HEIGHT = 400 };             /* PICTURE_W and _H of src/n64/draw.h */
 App scene_app;
 static uint8_t saved[SAVE_BYTES];
 void platform_save(const uint8_t *d, int n) { memcpy(saved, d, (size_t)n); }
@@ -21,12 +21,12 @@ static const uint32_t menu_keys[4][PICTURES] = {
 void scene(int n, int k)
 {
     App *a = &scene_app;
-    if (k == 0) app_init(a, 640, 480, NULL, 77u + (uint32_t)n, 0);
+    if (k == 0) app_init(a, WIDTH, HEIGHT + FRAME_LINES, NULL, 77u + (uint32_t)n, 0);
     if (n < 4) { run(0, menu_keys[n][k], 80); return; }
     if (k == 0) {
         a->menu = MENU_NONE; a->state = APP_GAME;
         a->g.level = (int16_t)(n - 4); a->g.arrows = 60; a->g.feathers = 9; a->g.dove = 1; a->g.score = 1000 * n;
-        a->fast = n & 1; a->easy = n >> 1 & 1;
+        a->fast = n & 1; a->easy = n >> 1 & 1; a->classic = n % 3 == 0;
         game_resume(&a->g);
         run(0, 0, 30); run(0, IN_SHOOT, 1);
     }
@@ -37,6 +37,7 @@ void scene(int n, int k)
 }
 #ifdef __mips__
 #include "../src/n64/draw.h"
+_Static_assert(WIDTH == PICTURE_W && HEIGHT == PICTURE_H, "the N64's picture has another size");
 Gfx test_list[LIST_LENGTH];
 LogoMatrices test_matrices;
 int test_scene(int n, int k)
@@ -55,11 +56,12 @@ void __osPanic(void) { for (;;) {} }
 int main(int argc, char **argv)          /* scenes OUTPUT FIRST LAST */
 {
     if (argc < 4) return 1;
+    picture_w = WIDTH; picture_h = HEIGHT;
     FILE *f = fopen(argv[1], "wb");
     for (int n = atoi(argv[2]); n <= atoi(argv[3]); n++)
         for (int k = 0; k < PICTURES; k++) {
             scene(n, k); app_draw(&scene_app);
-            for (int y = 0; y < 441; y++) fwrite(picture[y], 4, 640, f);
+            for (int y = 0; y < HEIGHT; y++) fwrite(picture[y], 4, WIDTH, f);
         }
     fclose(f);
     return 0;

@@ -3,9 +3,8 @@
 #include "assets.h"
 #include <string.h>
 
-enum { FRAME_TITLE = 39 };                           /* the window title and menu the original's screen lost */
 enum { STEP_ORIGINAL = 54925, STEP_FAST = 25000 };   /* Windows 3.1's timer tick, and what the game asks for */
-enum { LINE = 20, OPTIONS_AT = 108, OPTIONS_MARK = 0xBA };
+enum { LINE = 20, OPTIONS_AT = 108, OPTIONS_MARK = 0xBB };          /* was 0xBA before easy became the default */
 
 /* ---- small text helpers (the N64 build has no printf) ---- */
 
@@ -25,7 +24,7 @@ static int text_width(int font, const char *t, int n)
     while (n-- > 0) w += fonts[font].advance[glyph_index(*t++)];
     return w;
 }
-static void print(int font, int x, int y, const char *t, int colour) { gfx_text(font, x, y, t, (int)strlen(t), colour); }
+static void print(int font, int x, int y, const char *t, int colour) { gfx_text(font, x, y, t, (int)strlen(t), colour, 1); }
 static void print_centred(int font, int x0, int x1, int y, const char *t, int colour)
 {
     print(font, x0 + (x1 - x0 - text_width(font, t, (int)strlen(t))) / 2, y, t, colour);
@@ -55,7 +54,7 @@ static void write_options(App *a)
     set32(a->save + 4, a->g.high_score);
     uint8_t *o = a->save + OPTIONS_AT;               /* a part of the file the original never uses */
     o[0] = OPTIONS_MARK;
-    o[1] = (uint8_t)(a->fast | a->easy << 1 | a->smooth << 2 | a->g.fixes << 3);
+    o[1] = (uint8_t)(a->fast | a->easy << 1 | a->smooth << 2 | a->g.fixes << 3 | a->classic << 4);
     platform_save(a->save, SAVE_BYTES);
 }
 
@@ -117,6 +116,7 @@ static int menu_items(const App *a, Item *it)
         SETTING("Controls: ", a->easy ? "Easy (walk freely)" : "Original (walk while drawing)");
         SETTING("Sound: ", a->sound ? "On" : "Off");
         SETTING("Bugs that get you stuck: ", a->g.fixes ? "Fixed" : "As the original");
+        SETTING("Look: ", a->classic ? "Windows 3.1" : "New");
         ITEM("Clear high score"); ITEM("Back");
         break;
     case MENU_PAUSE: ITEM("Continue"); ITEM("Options"); ITEM("Stop game"); break;
@@ -180,7 +180,8 @@ static void menu_choose(App *a)
         else if (c == 2) a->easy = !a->easy;
         else if (c == 3) { a->sound = !a->sound; if (!a->sound) platform_sound(-1, 0); else platform_sound(EV_SOUND, 10); }
         else if (c == 4) a->g.fixes = !a->g.fixes;
-        else if (c == 5) a->g.high_score = 0;
+        else if (c == 5) a->classic = !a->classic;
+        else if (c == 6) a->g.high_score = 0;
         else menu_back(a);
         break;
     case MENU_PAUSE: case MENU_SCROLL:
@@ -223,17 +224,17 @@ static void menu_frame(App *a, const Input *in)
 void app_init(App *a, int screen_w, int screen_h, const uint8_t *save, uint32_t seed, int pc)
 {
     memset(a, 0, sizeof *a);
-    a->w = screen_w; a->h = screen_h - FRAME_TITLE;
+    a->w = screen_w; a->h = screen_h - FRAME_LINES;
     a->pc = pc;
     game_init(&a->g, screen_w, screen_h, seed);
-    a->sound = 1; a->smooth = 1; a->g.fixes = 1; a->easy = 0;
+    a->sound = 1; a->smooth = 1; a->g.fixes = 1; a->easy = 1;
     if (save) {
         memcpy(a->save, save, SAVE_BYTES);
         a->sound = get16(a->save) == 0;
         a->g.high_score = get32(a->save + 4);
         const uint8_t *o = a->save + OPTIONS_AT;
         if (o[0] == OPTIONS_MARK) {
-            a->fast = o[1] & 1; a->easy = o[1] >> 1 & 1; a->smooth = o[1] >> 2 & 1; a->g.fixes = o[1] >> 3 & 1;
+            a->fast = o[1] & 1; a->easy = o[1] >> 1 & 1; a->smooth = o[1] >> 2 & 1; a->g.fixes = o[1] >> 3 & 1; a->classic = o[1] >> 4 & 1;
         }
     }
     go_title(a);
@@ -357,7 +358,7 @@ static void draw_scroll(const App *a, const char *text)
         }
         int end = fits;
         while (end > 0 && text[end - 1] == ' ') end--;
-        gfx_text(font, x + 50 + (width - text_width(font, text, end)) / 2, y, text, end, BLACK);
+        gfx_text(font, x + 50 + (width - text_width(font, text, end)) / 2, y, text, end, BLACK, 1);
         y += fonts[font].height;
         text += fits;
         while (*text == ' ') text++;
@@ -370,6 +371,66 @@ static void first_line(Line *l, const char *t)
     for (; *t && *t != '\n'; t++) { char c[2] = { *t, 0 }; put(l, c); }
 }
 
+/* light letters with a dark edge */
+static void print_edged(int x, int y, const char *t, int colour, int scale)
+{
+    int n = (int)strlen(t);
+    gfx_text(FONT_SYSTEM, x + scale, y + scale, t, n, BLACK, scale);
+    if (scale == 2) gfx_text(FONT_SYSTEM, x - 1, y - 1, t, n, BLACK, scale);
+    gfx_text(FONT_SYSTEM, x, y, t, n, colour, scale);
+}
+static void print_edged_centred(int middle, int y, const char *t, int colour, int scale)
+{
+    print_edged(middle - text_width(FONT_SYSTEM, t, (int)strlen(t)) * scale / 2, y, t, colour, scale);
+}
+
+/* an icon and how many: right-aligned at x */
+static void draw_count(int x, int y, int sprite, int count)
+{
+    Line l = { "", 0 };
+    put(&l, "x"); put_number(&l, count);
+    x -= text_width(FONT_SYSTEM, l.s, l.n);
+    print_edged(x, y, l.s, count ? CREAM : RED, 1);
+    gfx_icon(sprite, x - 6 - sprite_w[sprite] * 2, y + 8 - sprite_h[sprite]);
+}
+
+static void draw_bar(const App *a)
+{
+    const Game *g = &a->g;
+    static const uint8_t shade[5] = { SKY, SEA, SEA, DEEP, NIGHT };
+    int middle = a->w / 2;
+    Line score = { "", 0 }, best = { "", 0 }, big = { "", 0 }, low = { "", 0 };
+    for (int i = 0; i < 5; i++) gfx_fill(0, i * 9, a->w, 9, shade[i]);
+    gfx_fill(0, g->panel - 4, a->w, 1, BLACK);
+    gfx_fill(0, g->panel - 3, a->w, 2, GOLD);
+    gfx_fill(0, g->panel - 1, a->w, 1, BRONZE);
+    put_number(&score, g->score);
+    put(&best, "BEST "); put_number(&best, g->high_score);
+    if (a->state == APP_GAME) {
+        print_edged(8, 0, best.s, GOLD, 1);
+        print_edged(8, 11, score.s, CREAM, 2);
+        if (g->paused) put(&big, "PAUSED");
+        else if (g->over) put(&big, "GAME OVER");
+        else if (g->between && g->bonus_given) { put(&big, "BONUS "); put_number(&big, g->bonus); }
+        else if (g->between) put(&big, "READY?");
+        else { put(&big, "LEVEL "); put_number(&big, g->level); }
+        if (g->between) put(&low, a->pc ? "Click to continue" : "Press A to continue");
+        else if (!g->over && texts[g->level]) first_line(&low, texts[g->level]);
+        print_edged_centred(middle, 1, big.s, GOLD, 2);
+        print_edged_centred(middle, 26, low.s, WHITE, 1);
+        draw_count(a->w - 10, 4, SPR_LIFE, g->feathers > 0 ? g->feathers - 1 : 0);
+        draw_count(a->w - 10, 23, SPR_TALLY, g->arrows);
+    } else {
+        print_edged_centred(middle, 6, "BOW AND ARROW", GOLD, 2);
+        print_edged(8, 13, best.s, CREAM, 1);
+        if (a->menu == MENU_NONE && a->state == APP_TITLE) {
+            const char *t = a->pc ? "Click to start" : "Press START";
+            print_edged(a->w - 10 - text_width(FONT_SYSTEM, t, (int)strlen(t)), 13, t, WHITE, 1);
+        }
+    }
+}
+
+/* the original's, in the colours of Windows 3.1 */
 static void draw_status(const App *a)
 {
     const Game *g = &a->g;
@@ -439,6 +500,19 @@ static void draw_menu(const App *a)
     Item it[8];
     int n = menu_items(a, it), x, y, w, h;
     menu_box(a, it, n, &x, &y, &w, &h);
+    if (!a->classic) {
+        gfx_fill(x - 4, y - 4, w + 8, h + 8, BLACK);
+        gfx_fill(x - 3, y - 3, w + 6, h + 6, GOLD);
+        gfx_fill(x - 1, y - 1, w + 2, h + 2, BRONZE);
+        gfx_fill(x, y, w, h / 2, SEA);
+        gfx_fill(x, y + h / 2, w, h - h / 2, DEEP);
+        for (int i = 0; i < n; i++) {
+            int ty = y + 10 + i * LINE;
+            if (i == a->choice) gfx_fill(x + 8, ty, w - 16, LINE, EMBER);
+            print_edged(x + 24, ty + 2, it[i].text.s, it[i].off ? GREY : i == a->choice ? GOLD : CREAM, 1);
+        }
+        return;
+    }
     gfx_fill(x - 1, y - 1, w + 2, h + 2, BLACK);
     gfx_fill(x, y, w, h, SILVER);
     gfx_fill(x, y, w, 1, WHITE); gfx_fill(x, y, 1, h, WHITE);
@@ -465,7 +539,8 @@ void app_draw(App *a)
     const Game *g = &a->g;
     gfx_fill(0, 0, a->w, a->h, GREEN);
     if (a->state == APP_GAME && !g->over && !g->between) draw_field(a);
-    draw_status(a);
+    if (a->classic) draw_status(a);
+    else draw_bar(a);
     if (a->state == APP_TITLE) draw_scroll(a, texts[a->title_page ? 51 : 50]);
     else if (a->state == APP_HELP) draw_scroll(a, help_text(a));
     else if (g->over || g->between) {

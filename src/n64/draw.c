@@ -15,11 +15,13 @@ enum { M_NONE, M_FILL, M_SPRITE, M_TEXT };
 #define PALETTE(green) \
     C(0,0,0), C(128,0,0), green, C(128,128,0), C(0,0,128), C(128,0,128), C(0,128,128), C(128,128,128), \
     C(192,192,192), C(255,0,0), C(0,255,0), C(255,255,0), C(0,0,255), C(255,0,255), C(0,255,255), C(255,255,255)
-static const u16 colours[16] = { PALETTE(C(0,128,0)) };
-static const u16 tlut[32] __attribute__((aligned(16))) = {
+static const u16 colours[COLOURS] = { PALETTE(C(0,128,0)), OWN_COLOURS(C) };
+static const u16 tlut[48] __attribute__((aligned(16))) = {
     PALETTE(0),                                  /* sprites: the background green is see-through */
     0, C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), /* letters */
-    C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255)
+    C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255), C(255,255,255),
+    C(248,240,200), C(128,0,0), 0, C(128,128,0), C(0,0,128), C(128,0,128), C(0,128,128), C(128,128,128),    /* icons: black is cream, grey see-through */
+    0, C(255,0,0), C(0,255,0), C(255,255,0), C(0,0,255), C(255,0,255), C(0,255,255), C(255,255,255)
 };
 
 static void set_mode(int m)
@@ -66,11 +68,14 @@ void draw_begin(Gfx *list, u16 *cfb)
     set_mode(M_FILL);
     gDPSetFillColor(g++, C(0,0,0) << 16 | C(0,0,0));
     gDPFillRectangle(g++, 0, 0, SCREEN_W - 1, PICTURE_Y - 1);
-    gDPFillRectangle(g++, 0, PICTURE_Y + 441, SCREEN_W - 1, SCREEN_H - 1);
+    gDPFillRectangle(g++, 0, PICTURE_Y + PICTURE_H, SCREEN_W - 1, SCREEN_H - 1);
+    gDPFillRectangle(g++, 0, PICTURE_Y, PICTURE_X - 1, PICTURE_Y + PICTURE_H - 1);
+    gDPFillRectangle(g++, PICTURE_X + PICTURE_W, PICTURE_Y, SCREEN_W - 1, PICTURE_Y + PICTURE_H - 1);
     gDPPipeSync(g++);
     gDPSetTextureLUT(g++, G_TT_RGBA16);
     gDPLoadTLUT_pal16(g++, 0, PHYS(tlut));
     gDPLoadTLUT_pal16(g++, 1, PHYS(tlut + 16));
+    gDPLoadTLUT_pal16(g++, 2, PHYS(tlut + 32));
 }
 
 Gfx *draw_end(void)
@@ -82,12 +87,12 @@ Gfx *draw_end(void)
 
 void gfx_fill(int x, int y, int w, int h, int colour)
 {
-    int x1 = x + w, y1 = y + h + PICTURE_Y;
-    y += PICTURE_Y;
-    if (x < 0) x = 0;
-    if (y < 0) y = 0;
-    if (x1 > SCREEN_W) x1 = SCREEN_W;
-    if (y1 > SCREEN_H) y1 = SCREEN_H;
+    x += PICTURE_X; y += PICTURE_Y;
+    int x1 = x + w, y1 = y + h;
+    if (x < PICTURE_X) x = PICTURE_X;
+    if (y < PICTURE_Y) y = PICTURE_Y;
+    if (x1 > PICTURE_X + PICTURE_W) x1 = PICTURE_X + PICTURE_W;
+    if (y1 > PICTURE_Y + PICTURE_H) y1 = PICTURE_Y + PICTURE_H;
     if (x >= x1 || y >= y1) return;
     if (g > g_limit) { draw_overflow++; return; }
     set_mode(M_FILL);
@@ -97,14 +102,15 @@ void gfx_fill(int x, int y, int w, int h, int colour)
 }
 
 /* w x h pixels at column sx of a 4-bit image, in strips that fit the RDP's 2 KB of texture memory */
-static void image(uint32_t offset, int width, int sx, int w, int h, int x, int y, int bottom, int palette)
+static void image(uint32_t offset, int width, int sx, int w, int h, int x, int y, int palette, int scale)
 {
     int sy = 0;
-    y += PICTURE_Y;
-    if (x < 0) { sx -= x; w += x; x = 0; }
+    x += PICTURE_X; y += PICTURE_Y;
+    if (scale == 2 && (x < PICTURE_X || y < PICTURE_Y || x + w * 2 > PICTURE_X + PICTURE_W || y + h * 2 > PICTURE_Y + PICTURE_H)) return;
+    if (x < PICTURE_X) { sx += PICTURE_X - x; w -= PICTURE_X - x; x = PICTURE_X; }
     if (y < PICTURE_Y) { sy = PICTURE_Y - y; h -= sy; y = PICTURE_Y; }
-    if (x + w > SCREEN_W) w = SCREEN_W - x;
-    if (y + h > bottom) h = bottom - y;
+    if (scale == 1 && x + w > PICTURE_X + PICTURE_W) w = PICTURE_X + PICTURE_W - x;
+    if (scale == 1 && y + h > PICTURE_Y + PICTURE_H) h = PICTURE_Y + PICTURE_H - y;
     if (w <= 0 || h <= 0) return;
     int left = sx & ~1, right = (sx + w - 1) | 1;            /* whole bytes */
     int rows = 2048 / (((right - left + 1) / 2 + 7) / 8 * 8);
@@ -115,20 +121,22 @@ static void image(uint32_t offset, int width, int sx, int w, int h, int x, int y
         gDPLoadTextureTile_4b(g++, PHYS(from), G_IM_FMT_CI, (width + 15) / 16 * 16, 0,
                               left, sy, right, sy + n - 1, palette, G_TX_CLAMP, G_TX_CLAMP,
                               G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
-        gSPTextureRectangle(g++, x << 2, y << 2, (x + w) << 2, (y + n) << 2, G_TX_RENDERTILE,
-                            sx << 5, sy << 5, 1 << 10, 1 << 10);
-        y += n; sy += n; h -= n;
+        gSPTextureRectangle(g++, x << 2, y << 2, (x + w * scale) << 2, (y + n * scale) << 2, G_TX_RENDERTILE,
+                            sx << 5, sy << 5, (1 << 10) / scale, (1 << 10) / scale);
+        y += n * scale; sy += n; h -= n;
     }
 }
 
-void gfx_sprite(int s, int x, int y)
+static void sprite(int s, int x, int y, int scale)
 {
     if (g > g_limit) { draw_overflow++; return; }
     set_mode(M_SPRITE);
-    image(sprite_offset[s], sprite_w[s], 0, sprite_w[s], sprite_h[s], x, y, PICTURE_Y + 441, 0);
+    image(sprite_offset[s], sprite_w[s], 0, sprite_w[s], sprite_h[s], x, y, scale == 2 ? 2 : 0, scale);
 }
+void gfx_sprite(int s, int x, int y) { sprite(s, x, y, 1); }
+void gfx_icon(int s, int x, int y) { sprite(s, x, y, 2); }
 
-void gfx_text(int font, int x, int y, const char *t, int n, int colour)
+void gfx_text(int font, int x, int y, const char *t, int n, int colour, int scale)
 {
     const Font *f = &fonts[font];
     u16 c = colours[colour];
@@ -138,8 +146,8 @@ void gfx_text(int font, int x, int y, const char *t, int n, int colour)
     gDPSetPrimColor(g++, 0, 0, (c >> 11) << 3 | c >> 13, (c >> 6 & 31) << 3 | (c >> 8 & 7), (c >> 1 & 31) << 3 | (c >> 3 & 7), 255);
     while (n-- > 0) {
         int k = glyph_index(*t++);
-        if (k) image(f->offset, f->width, f->start[k], f->advance[k], f->height, x, y, SCREEN_H, 1);
-        x += f->advance[k];
+        if (k) image(f->offset, f->width, f->start[k], f->advance[k], f->height, x, y, 1, scale);
+        x += f->advance[k] * scale;
     }
 }
 
@@ -214,7 +222,7 @@ void draw_logo(Gfx *list, LogoMatrices *m, u16 *cfb, u16 *zbuffer, int frame)
 
     if (frame > 100) {
         int alpha = frame < 130 ? (frame - 100) * 255 / 30 : 255;
-        int total = (nintendologo_w + 8 + sixtyfour_w) * 2, x = (SCREEN_W - total) / 2, y = 390;
+        int total = (nintendologo_w + 8 + sixtyfour_w) * 2, x = (SCREEN_W - total) / 2, y = 370;
         gDPSetRenderMode(g++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         gDPSetCombineMode(g++, G_CC_MODULATERGBA_PRIM, G_CC_MODULATERGBA_PRIM);
         gDPSetTextureLUT(g++, G_TT_NONE);
