@@ -28,6 +28,7 @@ Cut content, cheats, bugs and curiosities go in [docs/tcrf.md](docs/tcrf.md). Th
 | D19 | New status bar and menus; the Windows 3.1 look is an option | Owner's request | |
 | D20 | The repository is public (replaces D8), with the finished Windows program in it | Owner's decision, to share the game with family. The licence question in the plan was pointed out first | Private, sharing the zip another way |
 | D21 | The N64 margin is 24 on every side, so the game runs in 592x432 (changes D18) | Owner's request: 48 and 40 was too much. The first version's 20 at top and bottom was reported as cut off, so slightly more than that | 16 to 20 |
+| D22 | The N64 margin is 16 on every side, so the game runs in 608x448 (changes D21) | The owner still saw black borders at 24 on the TV | |
 
 The owner had not answered the plan's four questions when this was built; D8 and D10 to D12 are the plan's own
 recommendations, except that the fixes are on by default.
