@@ -1,5 +1,11 @@
 # Bow and Arrow: decompiled remake plan
 
+> **Status, 2026-12-26: built.** Phases 0 to 4 and the code of phase 5 are done. Still open: playing the ROM on a
+> real Nintendo 64 (60 fps is estimated, not measured), and a complete playthrough by a person. The text below is the
+> original plan. Where the result differs: the N64 shows the original's full 640x480 instead of 320x240; saves are in
+> SRAM instead of EEPROM; bugs that leave you stuck are fixed by default, with an option to put them back; and the
+> folders are as in the [README](README.md). Decisions are in the [journal](JOURNAL.md).
+
 ## Goal
 
 1. Decompile the full Windows game (version 1.03 "Unabridged", 1995) into readable C.

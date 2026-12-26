@@ -203,6 +203,8 @@ static int wave(Game *g, int i)                          /* 5d52: enters the scr
     Object *o = &g->obj[i];
     if (o->y <= o->bounds.top || o->bounds.bottom <= o->y) o->dy = (int16_t)-o->dy;
     if (o->x <= o->bounds.left) {
+        /* original bug: with all 20 places taken the next enemy, and so the rest of the wave, is lost */
+        if (g->fixes && g->objects >= MAX_OBJECTS) return 0;
         o->bounds.left = g->field.left;
         o->bounds.top = (int16_t)(o->y - o->h / 2);
         o->bounds.bottom = (int16_t)(o->h / 2 + o->y);
@@ -266,6 +268,8 @@ static void move(Game *g, int i)                         /* 292a */
     default:
         g->targets--;
     }
+    /* original bug: an enemy already hit that still reaches the archer is never counted as gone */
+    if (g->fixes && gone && o->handler == AT_TARGET_GONE) g->falling--;
     g->hurt++;
     if (--g->feathers < 1) {
         g->died = 1;
@@ -273,6 +277,8 @@ static void move(Game *g, int i)                         /* 292a */
     } else {
         if (gone) drop(g, i);
         sound(g, 9);
+        /* original bug: when the last enemy of a wave touches the archer, the level never ends */
+        if (g->fixes && g->targets == 0 && g->falling == 0) level_complete(g);
     }
 }
 
@@ -445,6 +451,7 @@ static void hit_madman(Game *g, int i, int ax, int ay)   /* 486e: level 13 */
             sound(g, 7); arrow_gone(g, i);
             return;
         }
+        if (g->fixes && o->handler == AT_TARGET_GONE) continue;          /* original bug: could be shot twice */
         if (o->sprite == g->b && o->x + 0x46 < ax && o->y + 10 < ay && ay < o->y + o->h) {
             o->dx = -1; o->bounds.left = (int16_t)(o->x - 4);
             fall(g, j); arrow_gone(g, i); sound(g, 3);
@@ -558,6 +565,8 @@ static void hit_vulture(Game *g, int i, int ax, int ay)  /* 582e: level 7 */
         if ((o->sprite == g->e || o->sprite == g->f) && o->x < ax && ax < o->x + o->w && o->y + 10 < ay && ay < o->y + o->h - 12) {
             target_gone(g, j); add_score(g, j); arrow_gone(g, i);        /* the dove! */
             g->dove = 0;
+            /* original bug: shooting the dove last leaves level 7 without an end */
+            if (g->fixes && !g->over && !g->between && g->targets == 0 && g->falling == 0) level_complete(g);
             return;
         }
     }
@@ -571,7 +580,12 @@ static void hit_bubble(Game *g, int ax, int ay)          /* 5aa4: levels 3, 12 *
             sound(g, 4);
             o->dy = 1; o->sprite = g->dead; o->bounds.bottom = (int16_t)(o->y + 4); o->handler = AT_REMOVE;
             add_score(g, j);
-            add(g, o->x, o->y, g->e, -4, -4, g->field, AT_TARGET_GONE, 0, 0);
+            if (add(g, o->x, o->y, g->e, -4, -4, g->field, AT_TARGET_GONE, 0, 0) < 0 && g->fixes) {
+                /* original bug: with all 20 places taken (many arrows in the air) what was in the bubble
+                 * is lost, still counts as falling, and the level never ends */
+                g->targets--; g->falling--;
+                if (g->targets == 0 && g->falling == 0) level_complete(g);
+            }
             return;
         }
         if (g->c && o->sprite == g->c && o->x < ax && ax < o->x + o->w && o->y + 4 < ay && ay < o->y + o->h - 4) {
@@ -1009,6 +1023,7 @@ static void level_complete(Game *g)                      /* 6b1e: also shows the
         if (g->feathers < 5) g->feathers++;
         /* original bug, kept: 16-bit sum, so a huge bonus turns negative */
         g->bonus = (int16_t)(uint16_t)((uint32_t)g->arrows * 10u * (uint32_t)g->level);
+        if (g->fixes && g->arrows * 10 * g->level > 32767) g->bonus = 32767;
         g->score += g->bonus;
     }
     g->text = (int16_t)(g->level + 1);

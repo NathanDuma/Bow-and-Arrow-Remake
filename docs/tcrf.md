@@ -3,7 +3,8 @@
 Raw findings for a future article. Status of each:
 **confirmed** (checked in the disassembly or directly in the file), **seen** (read in the decompiled code or
 visible in the files, effect not tested) or **idea**.
-Nothing here has been tried in the running game yet.
+**Proven** means it was made to happen with the original's own code in our test bench (`tests/oracle.py`), which has
+no screen or sound. Nothing here has been tried in the complete game on Windows 3.1 yet.
 
 Version: 1.03 "Unabridged". Program dated 1995-04-01; help file built 1995-04-02 16:56 UTC.
 
@@ -23,7 +24,8 @@ Version: 1.03 "Unabridged". Program dated 1995-04-01; help file built 1995-04-02
 
 ## Unused graphics
 
-None found. All 82 bitmap names are referenced by the program. Whether every one is actually *shown* still
+None found. All 82 bitmap names are referenced by the program. The scroll's picture has paper of white and yellow
+dots, which players never see: the program floods it with solid yellow before writing on it (confirmed in the code). Whether every one is actually *shown* still
 has to be checked in play.
 
 ## Cheats
@@ -42,6 +44,13 @@ has to be checked in play.
 
 | Finding | Status |
 | --- | --- |
+| **The last enemy can make a level endless.** If the last enemy of a wave touches the archer instead of being shot or flying past, the game forgets to check whether the level is over. The field stays empty for ever and only "Stop game" helps. Any wave level: 4, 6, 7, 8, 11, 13, 17 | proven in level 4 |
+| **Shooting the dove last makes level 7 endless.** Hitting the dove never checks for the end of the level | proven |
+| **Shooting too fast makes levels endless.** The game has 20 places for moving things, and arrows in the air use them too. In level 3, a butterfly freed while all places are taken is never created, yet the level waits for it to fly away. In wave levels the next enemy is lost, and all after it | proven in level 3, with an arrow every 6 ticks (about 3 a second); with one every 10 ticks it did not happen. The wave part is seen, and happens in the remake with the original rules |
+| **Counted twice.** A barbarian (level 13) that is falling after a hit but still touches the archer is taken off the count, but stays on the list of falling things, so the level doesn't end | seen; happens in the remake with the original rules |
+| **Yellow balloons and watchers forgive.** Watchers in level 12 should cost 500 points, but the penalty is wiped the first time they bounce off an edge | seen; the remake matches |
+| **The hurt archer is hardly visible.** His "hit" picture is painted over almost at once by the normal one | seen |
+| **The dragon has an extra value 3** that nothing uses. Perhaps it was meant to take three hits | seen; the purpose is a guess |
 | **A bug the author kept on purpose.** The help file says that in level 9 part of the bottom tree is cut off at some screen sizes: "a bug which has, at the advice of a friend, been retained" to make the level harder | confirmed (author's own words) |
 | **Graphics memory leak between levels.** When clearing the previous level, four of the clean-up lines name the wrong picture (copy and paste), so those pictures are never freed. The exit code has a similar slip | confirmed in disassembly; effect on Windows not tested |
 | **Level bonus can turn into a penalty.** The bonus is arrows x 10 x level, kept in 16 bits. Above 32,767 it becomes negative and is subtracted from the score. At level 22 that takes 149 leftover arrows | confirmed in disassembly; not reproduced |
@@ -80,6 +89,7 @@ those as the game's defaults.
 - What sound effect 1 sounds like, and whether it fits a missing event
 - Differences from the 12-level demo: text, art, level order, the demo's ending
 - Whether every bitmap is shown in play
-- Whether edited saves work, and what 15 lives looks like on the status panel
+- Whether edited saves work in the original, and what 15 lives looks like on the status panel
+- The endless levels on a real Windows 3.1, with a recording
 - Pictures inside the help file (13 of them) compared with the game's art
 - Leftover data between and after the program's sections

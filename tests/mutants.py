@@ -16,7 +16,7 @@ M = [  # (level, correct, wrong[, games when the case is rare])
  (13, 'o->w = sprite_w[g->b];', ''),
  (14, 'slow_down(&dx, &dy, 0x52)', 'slow_down(&dx, &dy, 0x4a)', 40),
  (20, 'dy = 8; dx', 'dy = -8; dx'),
- (15, 'ay < o->y + 0x1d) {', 'ay < o->y + 0x1e) {'),
+ (15, 'ay < o->y + 0x1d) {', 'ay < o->y + 0x1e) {', 80),
  (17, 'o->dx = -1; o->dy = 0;', 'o->dx = -1;'),
  (18, 'rnd(g) / 0x15 + 500', 'rnd(g) / 0x15 + 440'),
  (19, 'o->bounds.bottom = (int16_t)(o->y + 100)', 'o->bounds.bottom = (int16_t)(o->y + 99)'),

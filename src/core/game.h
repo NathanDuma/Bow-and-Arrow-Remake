@@ -51,6 +51,7 @@ typedef struct {
     int16_t hurt;               /* counts up each time the archer is hit */
 
     int16_t over, between, paused, died;
+    int16_t fixes;              /* repair the original's bugs that leave the player stuck (0 = exactly as it was) */
     int16_t text;               /* message on the scroll */
     uint8_t a, b, c, d, e, f, dead, dead2, arrow2, arrow3;   /* this level's pictures */
     uint16_t hit;               /* this level's arrow rule (the original's address) */
